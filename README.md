@@ -24,7 +24,7 @@ Jump: [Quick start](#quick-start) · [Get the runtime](#get-the-runtime) · [Sta
 
 Face Deepfake answers one question about one photo: *is this frame a deepfake?* The score covers the whole frame. A face does not have to be present. `fake` is true when `fake_score` is strictly above `0.5`.
 
-The process loads the Face Liveness SDK. `initSDK` still loads `det.fpx`, `lmk.fpx`, and `live.fpx`. `deepfake.fpx` loads on the first deepfake call.
+The process loads the Face Liveness SDK. `initSDK` loads `det.fpx` and `lmk.fpx`. `deepfake.fpx` loads on the first deepfake call.
 
 Presentation-attack liveness (print, screen, mask) is [Face Liveness Detection](https://github.com/Faceplugin-ltd/FaceLivenessDetection-Docker) on port **8093**, not this app.
 
@@ -51,11 +51,10 @@ Face-Deepfake-Linux/
         └── fpmodels/
                 ├── det.fpx
                 ├── lmk.fpx
-                ├── live.fpx
                 └── deepfake.fpx
 ```
 
-`det.fpx`, `lmk.fpx`, and `live.fpx` load at init. `deepfake.fpx` loads on the first deepfake call.
+`det.fpx` and `lmk.fpx` load at init. `deepfake.fpx` loads on the first deepfake call.
 
 ## Start the API
 
