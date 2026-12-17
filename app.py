@@ -214,7 +214,7 @@ def main() -> None:
         "  --shm-size=2gb --privileged \\\n"
         "  -p 8095:8095 \\\n"
         "  -v /etc/machine-id:/etc/machine-id:ro \\\n"
-        "  faceplugin/face-deepfake:local"
+        "  faceplugin/face-deepfake:latest"
     )
     license_ux.bootstrap(
         ROOT,

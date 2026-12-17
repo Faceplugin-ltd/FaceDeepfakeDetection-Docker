@@ -5,17 +5,18 @@
 #### 🌐 Company Site - [Here](https://faceplugin.com)
 #### 🤗 Hugging Face - [Here](https://huggingface.co/FacePlugin-Ltd)
 #### 🛟 Help Center - [Here](https://doc.faceplugin.com)
+#### 🐳 Docker Hub - [Here](https://hub.docker.com/r/faceplugin/face-deepfake)
 
-# FacePlugin Face Deepfake — Linux
+# FacePlugin Face Deepfake Detection — Docker
 
-Whole-frame deepfake score. The library is the **Face Liveness SDK** (`libFaceLivenessSDK.so`). This app does not run a liveness check.
+Whole-frame deepfake score. The library is the **Face Liveness SDK** (`libFaceLivenessSDK.so`). This app does not run a liveness check. On Windows, use [FaceDeepfakeDetection-Windows](https://github.com/Faceplugin-ltd/FaceDeepfakeDetection-Windows).
 
 Jump: [Quick start](#quick-start) · [Get the runtime](#get-the-runtime) · [Start the API](#start-the-api) · [SDK License](#sdk-license) · [Try it](#try-it)
 
 ## Quick start
 
-- [ ] Put the Face Liveness CPU runtime in `lib/cpu/`, including `fpmodels/deepfake.fpx` — [Get the runtime](#get-the-runtime)
-- [ ] Start the API: `python3 app.py`, or `docker compose up --build`
+- [ ] **Docker (recommended):** `docker pull faceplugin/face-deepfake:latest`, then `docker run` — [Start the API](#option-a--docker)
+- [ ] **Or native Linux:** download `runtime.zip` from [Releases](https://github.com/Faceplugin-ltd/FaceDeepfakeDetection-Docker/releases/tag/latest) and extract it into `lib/cpu/`, then `python3 app.py` — [Get the runtime](#get-the-runtime)
 - [ ] Confirm it is running: `curl -s http://127.0.0.1:8095/api/health`
 - [ ] Activate a **Liveness only** or **Recognition + Liveness** key
 - [ ] Try `POST /api/deepfake`, or the Gradio demo on **9095** (`python3 demo.py`)
@@ -24,7 +25,7 @@ Jump: [Quick start](#quick-start) · [Get the runtime](#get-the-runtime) · [Sta
 
 Face Deepfake answers one question about one photo: *is this frame a deepfake?* The score covers the whole frame. A face does not have to be present. `fake` is true when `fake_score` is strictly above `0.5`.
 
-The process loads the Face Liveness SDK. `initSDK` loads `det.fpx` and `lmk.fpx`. `deepfake.fpx` loads on the first deepfake call.
+The process loads the Face Liveness SDK. `det.fpx` loads at init. `deepfake.fpx` loads on the first deepfake call.
 
 Presentation-attack liveness (print, screen, mask) is [Face Liveness Detection](https://github.com/Faceplugin-ltd/FaceLivenessDetection-Docker) on port **8093**, not this app.
 
@@ -38,23 +39,47 @@ Presentation-attack liveness (print, screen, mask) is [Face Liveness Detection](
 
 `POST /api/check_deepfake` is an alias of `/api/deepfake`.
 
+### Product List
+
+| Platform | Repository |
+| -------- | ---------- |
+| Windows | [FaceDeepfakeDetection-Windows](https://github.com/Faceplugin-ltd/FaceDeepfakeDetection-Windows) |
+| **Docker** | **[Docker Hub](https://hub.docker.com/r/faceplugin/face-deepfake)** · **[FaceDeepfakeDetection-Docker](https://github.com/Faceplugin-ltd/FaceDeepfakeDetection-Docker)** **(this repo)** |
+
 ## Get the runtime
 
-Download the Face Liveness CPU runtime and extract it into `lib/cpu/`. Add `fpmodels/deepfake.fpx` beside the other models. `deepfake.fpx` is not in the Face Liveness runtime zip today.
+**Docker users can skip this**: the runtime is already inside the image.
+
+For a native run, or a local `docker compose up --build`, `lib/cpu/` is empty on GitHub because the native libraries and the model are too large. This product is **CPU-only** — there is no `gpu/` package. A local build copies `lib/cpu/` into the image, so fill that folder first.
+
+**[Download the runtime from Releases](https://github.com/Faceplugin-ltd/FaceDeepfakeDetection-Docker/releases/tag/latest)**
+
+The release holds one archive, **`runtime.zip`**.
+
+1. Clone the repo (if you have not already):
+
+```bash
+git clone https://github.com/Faceplugin-ltd/FaceDeepfakeDetection-Docker.git
+cd FaceDeepfakeDetection-Docker
+```
+
+2. Open the release page above and download **`runtime.zip`**.
+3. Extract it and place the files **directly** in `lib/cpu/`, not in a subfolder.
 
 ```text
-Face-Deepfake-Linux/
+FaceDeepfakeDetection-Docker/
 └── lib/cpu/
         ├── libFaceLivenessSDK.so
         ├── libonnxruntime.so
         ├── libonnxruntime_providers_shared.so
         └── fpmodels/
                 ├── det.fpx
-                ├── lmk.fpx
                 └── deepfake.fpx
 ```
 
-`det.fpx` and `lmk.fpx` load at init. `deepfake.fpx` loads on the first deepfake call.
+`det.fpx` loads at init. `deepfake.fpx` loads on the first deepfake call.
+
+Move the extracted files up if the archive nests them, so you do not end up with `lib/cpu/SomeFolder/libFaceLivenessSDK.so`.
 
 ## Start the API
 
@@ -62,14 +87,30 @@ You do **not** need a license to start the API. The server prints your machine c
 
 ### Option A — Docker
 
-The image refuses a plain `docker run`. It checks that `/etc/machine-id` is a bind mount, that `/dev/shm` is at least ~1.9 GB, and that `CAP_SYS_ADMIN` is set.
-
 ```bash
-sudo docker compose up --build -d
-sudo docker compose logs -f
+sudo docker pull faceplugin/face-deepfake:latest
+
+sudo docker run -d --name faceplugin-face-deepfake \
+  --shm-size=2gb --privileged \
+  -p 8095:8095 \
+  -v /etc/machine-id:/etc/machine-id:ro \
+  faceplugin/face-deepfake:latest
+
+sudo docker logs -f faceplugin-face-deepfake
+# Look for the machine code line in the logs
 ```
 
-The compose file tags `faceplugin/face-deepfake:local` and publishes **8095**.
+**All three flags are mandatory.** `python3 app.py` checks them inside the container before it starts anything, and exits with an error if any is missing:
+
+| Flag | What is checked |
+| ---- | --------------- |
+| `-v /etc/machine-id:/etc/machine-id:ro` | `/etc/machine-id` must be a mountpoint — otherwise the license binds to the container's own id, not the host's |
+| `--shm-size=2gb` | `/dev/shm` must be at least ~1.9 GB |
+| `--privileged` | `CAP_SYS_ADMIN` must be set in the container's effective capabilities |
+
+So the image expects a **Linux host** — or a Linux VM — that can supply a real `/etc/machine-id`. On Docker Desktop for macOS or Windows there is no host `/etc/machine-id` to bind, and dropping the mount does not help: the container then fails the check and stops. Run it on a Linux host, or inside a Linux VM you control.
+
+The repository also ships a [`docker-compose.yml`](docker-compose.yml) and a [`Dockerfile`](Dockerfile) if you prefer Compose or your own build. A local build needs `lib/cpu/` filled first — see [Get the runtime](#get-the-runtime). The compose file tags `faceplugin/face-deepfake:local` and publishes **8095**.
 
 ### Option B — Native Linux
 
