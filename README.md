@@ -91,7 +91,7 @@ You do **not** need a license to start the API. The server prints your machine c
 sudo docker pull faceplugin/face-deepfake:latest
 
 sudo docker run -d --name faceplugin-face-deepfake \
-  --shm-size=2gb --privileged \
+  --shm-size=2gb \
   -p 8095:8095 \
   -v /etc/machine-id:/etc/machine-id:ro \
   faceplugin/face-deepfake:latest
@@ -100,13 +100,12 @@ sudo docker logs -f faceplugin-face-deepfake
 # Look for the machine code line in the logs
 ```
 
-**All three flags are mandatory.** `python3 app.py` checks them inside the container before it starts anything, and exits with an error if any is missing:
+**Both flags are mandatory.** `python3 app.py` checks them inside the container before it starts anything, and exits with an error if any is missing:
 
 | Flag | What is checked |
 | ---- | --------------- |
 | `-v /etc/machine-id:/etc/machine-id:ro` | `/etc/machine-id` must be a mountpoint — otherwise the license binds to the container's own id, not the host's |
 | `--shm-size=2gb` | `/dev/shm` must be at least ~1.9 GB |
-| `--privileged` | `CAP_SYS_ADMIN` must be set in the container's effective capabilities |
 
 So the image expects a **Linux host** — or a Linux VM — that can supply a real `/etc/machine-id`. On Docker Desktop for macOS or Windows there is no host `/etc/machine-id` to bind, and dropping the mount does not help: the container then fails the check and stops. Run it on a Linux host, or inside a Linux VM you control.
 

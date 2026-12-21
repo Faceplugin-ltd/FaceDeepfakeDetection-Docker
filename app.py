@@ -191,12 +191,6 @@ def _require_docker_launch(example: str) -> None:
             ok = False
     except OSError:
         ok = False
-    try:
-        cap = int(Path("/proc/1/status").read_text(encoding="utf-8").split("CapEff:")[1].split()[0], 16)
-        if not cap & (1 << 21):
-            ok = False
-    except (OSError, IndexError, ValueError):
-        ok = False
     if ok:
         return
     print(
@@ -211,7 +205,7 @@ def _require_docker_launch(example: str) -> None:
 def main() -> None:
     _require_docker_launch(
         "docker run -d --name faceplugin-face-deepfake \\\n"
-        "  --shm-size=2gb --privileged \\\n"
+        "  --shm-size=2gb \\\n"
         "  -p 8095:8095 \\\n"
         "  -v /etc/machine-id:/etc/machine-id:ro \\\n"
         "  faceplugin/face-deepfake:latest"
